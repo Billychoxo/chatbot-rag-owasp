@@ -1,0 +1,149 @@
+[A01:2021 - Broken Access Control]
+Broken Access Control terjadi ketika sistem tidak membatasi tindakan pengguna yang sudah terautentikasi dengan benar. Akibatnya, penyerang dapat mengakses data atau fungsi milik pengguna lain (misalnya mengubah parameter URL ?id=101 menjadi ?id=102 untuk melihat data orang lain). Mitigasi utama: terapkan prinsip deny-by-default, validasi hak akses di sisi server (server-side) pada setiap permintaan, dan nonaktifkan directory listing pada web server.
+
+[A02:2021 - Cryptographic Failures]
+Cryptographic Failures berkaitan dengan kegagalan melindungi data sensitif saat disimpan (at rest) maupun saat dikirim (in transit), misalnya menyimpan password dalam teks biasa (plaintext) atau masih memakai protokol HTTP tanpa TLS/HTTPS. Mitigasi utama: gunakan HTTPS/TLS untuk semua lalu lintas data, hash password menggunakan algoritma kuat seperti Argon2 atau bcrypt (jangan gunakan MD5 atau SHA-1), dan kelola kunci enkripsi dengan aman di luar source code.
+
+[A03:2021 - Injection (SQL Injection & XSS)]
+Injection terjadi ketika input dari pengguna yang tidak dipercaya dikirim langsung ke interpreter sebagai bagian dari perintah atau query. Contoh paling umum adalah SQL Injection (SQLi) dan Cross-Site Scripting (XSS). Mitigasi utama untuk SQLi: gunakan Prepared Statements / Parameterized Queries (jangan menggabungkan string input pengguna langsung ke query SQL). Mitigasi untuk XSS: lakukan validasi input dan output encoding/escaping sebelum menampilkan data di halaman HTML.
+
+[A04:2021 - Insecure Design]
+Insecure Design adalah kelemahan yang muncul sejak tahap perancangan arsitektur aplikasi, bukan sekadar bug pada kode. Contohnya adalah tidak adanya pembatasan percobaan login (rate limiting) atau alur pemulihan kata sandi yang mudah ditebak. Mitigasi utama: terapkan threat modeling sejak awal pengembangan, gunakan pola desain aman, dan batasi konsumsi sumber daya per pengguna.
+
+[A05:2021 - Security Misconfiguration]
+Security Misconfiguration terjadi akibat konfigurasi server, database, atau framework yang tidak aman, seperti membiarkan akun/password default aktif, mengaktifkan mode debug di server produksi, atau menampilkan pesan error teknis (stack trace) ke pengguna akhir. Mitigasi utama: hapus fitur/port yang tidak terpakai, ubah semua kredensial default, dan gunakan header keamanan HTTP seperti Content-Security-Policy (CSP).
+
+[A06:2021 - Vulnerable and Outdated Components]
+Risiko ini muncul ketika aplikasi menggunakan library, framework, atau sistem operasi versi lama yang sudah memiliki celah keamanan (CVE) yang diketahui publik. Mitigasi utama: lakukan pembaruan dependensi secara berkala, pantau CVE, dan hanya gunakan library dari sumber resmi.
+
+[A07:2021 - Identification and Authentication Failures]
+Kelemahan ini memungkinkan penyerang mengambil alih sesi atau akun pengguna melalui serangan brute-force, credential stuffing, atau session fixation. Mitigasi utama: terapkan Multi-Factor Authentication (MFA), batasi percobaan login gagal (account lockout atau exponential backoff), dan gunakan session ID acak yang aman dengan masa berlaku terbatas.
+
+[A08:2021 - Software and Data Integrity Failures]
+Terjadi ketika kode atau infrastruktur tidak memverifikasi integritas pembaruan perangkat lunak, data kritis, atau pipeline CI/CD. Contohnya adalah deserialization data yang tidak aman atau mengambil script dari CDN tanpa verifikasi Subresource Integrity (SRI). Mitigasi utama: gunakan tanda tangan digital untuk memverifikasi keaslian data/pembaruan dan hindari deserialization objek dari sumber tidak tepercaya.
+
+[A09:2021 - Security Logging and Monitoring Failures]
+Tanpa pencatatan (logging) dan pemantauan yang memadai, serangan siber sulit terdeteksi sehingga penyerang dapat bertahan lama di dalam sistem. Mitigasi utama: catat kejadian penting seperti kegagalan login dan perubahan hak akses, pastikan log tidak menyimpan password/data sensitif, dan simpan log secara terpusat.
+
+[A10:2021 - Server-Side Request Forgery (SSRF)]
+SSRF terjadi ketika aplikasi web mengambil sumber daya jarak jauh (URL) berdasarkan input pengguna tanpa validasi memadai, sehingga penyerang bisa memaksa server mengakses layanan internal (seperti localhost atau metadata cloud). Mitigasi utama: terapkan whitelist domain/URL yang diizinkan, validasi skema (hanya http/https), dan blokir akses ke alamat IP privat dari fungsi fetch server.
+
+[A01 - IDOR (Insecure Direct Object Reference)]
+IDOR adalah sub-tipe Broken Access Control di mana aplikasi menggunakan pengenal yang mudah ditebak seperti ID angka berurutan pada URL atau API untuk mengakses data database secara langsung tanpa pengecekan kepemilikan. Mitigasi: gunakan UUID acak sebagai pengganti ID berurutan dan selalu verifikasi bahwa user_id yang sedang login memang berhak mengakses objek tersebut.
+
+[A01 - CORS Misconfiguration]
+Cross-Origin Resource Sharing (CORS) yang dikonfigurasi terlalu longgar seperti menggunakan wildcard Access-Control-Allow-Origin: * bersama Access-Control-Allow-Credentials: true memungkinkan situs berbahaya membaca data API pengguna. Mitigasi: tentukan daftar domain (origin whitelist) secara eksplisit dan jangan pernah memantulkan header Origin dari pengguna secara buta.
+
+[A01 - Privilege Escalation (Vertical & Horizontal)]
+Privilege Escalation terjadi saat pengguna biasa berhasil mendapatkan hak akses administrator (vertical) atau mengakses akun pengguna lain dengan level setara (horizontal). Mitigasi: terapkan Role-Based Access Control (RBAC) yang ketat di sisi server dan lakukan audit ulang hak akses setiap kali ada fitur baru.
+
+[A02 - Password Hashing dengan Argon2 & bcrypt]
+Menyimpan password menggunakan enkripsi dua arah atau hash cepat seperti MD5 dan SHA-1 sangat rentan terhadap serangan rainbow table dan brute-force GPU. Mitigasi: gunakan algoritma hashing lambat yang dilengkapi salt otomatis per pengguna seperti Argon2id (rekomendasi utama OWASP), bcrypt, atau scrypt dengan cost factor memadai.
+
+[A02 - Manajemen Secret & API Key (.env)]
+Menyimpan API key, kredensial database, atau private key langsung di dalam source code (hardcoding) dan mengunggahnya ke repositori publik seperti GitHub dapat menyebabkan pengambilalihan sistem secara instan. Mitigasi: simpan rahasia di file .env yang dimasukkan ke .gitignore, gunakan environment variables server, atau manajer secret seperti Vault/Streamlit Secrets.
+
+[A02 - TLS/HTTPS dan HSTS]
+Pengiriman data tanpa TLS memungkinkan serangan Man-in-the-Middle (MitM) untuk menyadap atau memodifikasi informasi sensitif seperti cookie sesi dan password. Mitigasi: wajibkan TLS 1.2 atau TLS 1.3, arahkan semua trafik HTTP ke HTTPS, dan aktifkan header HTTP Strict-Transport-Security (HSTS).
+
+[A03 - Blind SQL Injection]
+Blind SQL Injection terjadi saat aplikasi tidak menampilkan pesan error database secara langsung, sehingga penyerang memanfaatkan perbedaan respons benar/salah (Boolean-based) atau jeda waktu (Time-based) untuk menebak isi database karakter demi karakter. Mitigasi: tetap gunakan Prepared Statements/Parameterized Queries dan batasi hak akses user database (least privilege).
+
+[A03 - Stored XSS (Persistent XSS)]
+Stored XSS terjadi ketika payload skrip berbahaya disimpan secara permanen di database (misalnya pada kolom komentar atau profil) dan otomatis dijalankan di browser setiap korban yang membuka halaman tersebut. Mitigasi: sanitasi HTML jika input memang mengizinkan rich text, terapkan output encoding kontekstual, dan pasang header Content-Security-Policy (CSP).
+
+[A03 - Reflected XSS]
+Reflected XSS terjadi ketika input berbahaya yang dikirim melalui URL atau form langsung dipantulkan kembali oleh server ke halaman HTML tanpa sanitasi. Penyerang biasanya menyebarkan tautan jebakan ke korban untuk mencuri cookie sesi. Mitigasi: lakukan HTML escaping pada semua output dinamis dari query parameter dan set flag HttpOnly pada cookie sesi.
+
+[A03 - DOM-Based XSS]
+DOM-Based XSS terjadi sepenuhnya di sisi klien (browser) ketika kode JavaScript memproses sumber tidak tepercaya seperti window.location.hash lalu memasukkannya ke sink berbahaya seperti innerHTML atau eval(). Mitigasi: gunakan textContent atau innerText sebagai pengganti innerHTML, dan hindari fungsi eval() atau document.write().
+
+[A03 - Command Injection]
+Command Injection memungkinkan penyerang mengeksekusi perintah sistem operasi (OS) secara langsung pada server ketika aplikasi menggabungkan input pengguna ke fungsi shell seperti os.system() atau subprocess dengan shell=True. Mitigasi: hindari memanggil perintah OS jika ada library bawaan bahasa pemrograman, atau gunakan parameter list tanpa shell=True disertai whitelist ketat.
+
+[A03 - NoSQL Injection]
+NoSQL Injection menyerang database non-relasional seperti MongoDB dengan menyisipkan operator query (misalnya $ne atau $gt) melalui input JSON atau form untuk melewati autentikasi login. Mitigasi: validasi tipe data input secara ketat (pastikan string benar-benar string, bukan object/dict) dan gunakan schema validation.
+
+[A03 - Path Traversal (Directory Traversal)]
+Path Traversal terjadi ketika penyerang memanipulasi nama file dengan karakter ../ untuk membaca file sensitif server di luar folder yang diizinkan (seperti /etc/passwd atau file .env). Mitigasi: abaikan jalur direktori dari input pengguna, gunakan basename(), dan validasi bahwa path akhir masih berada di dalam direktori dasar yang diizinkan.
+
+[A03 - Prompt Injection pada Aplikasi LLM]
+Prompt Injection adalah celah keamanan khusus aplikasi AI/LLM di mana pengguna menyisipkan instruksi tersembunyi untuk membypass system prompt, membocorkan rahasia, atau membuat AI berperilaku tidak etis. Mitigasi: pisahkan instruksi sistem dan input pengguna dengan tegas, terapkan filter input/output, dan batasi hak akses alat (tools) yang boleh dipanggil LLM.
+
+[A04 - Threat Modeling dengan STRIDE]
+STRIDE adalah metode threat modeling untuk mengidentifikasi ancaman sejak fase desain: Spoofing (pemalsuan identitas), Tampering (perubahan data), Repudiation (penyangkalan aksi), Information Disclosure (kebocoran data), Denial of Service (gangguan layanan), dan Elevation of Privilege (peningkatan hak akses). Mitigasi: lakukan sesi STRIDE pada setiap diagram arsitektur sebelum coding dimulai.
+
+[A04 - Business Logic Flaw]
+Business Logic Flaw terjadi ketika alur proses bisnis aplikasi dapat disalahgunakan meskipun kode bebas dari bug teknis, misalnya memasukkan jumlah barang negatif pada keranjang belanja agar total harga berkurang. Mitigasi: validasi seluruh aturan bisnis dan kalkulasi harga di sisi server, bukan hanya mengandalkan validasi JavaScript di browser.
+
+[A05 - Content-Security-Policy (CSP)]
+Content-Security-Policy (CSP) adalah HTTP response header yang membatasi sumber skrip, gambar, font, dan iframe yang boleh dimuat oleh browser. CSP adalah lapisan pertahanan tambahan yang sangat efektif untuk menekan dampak serangan XSS. Mitigasi: konfigurasikan default-src 'self' dan hindari penggunaan 'unsafe-inline' sebisa mungkin.
+
+[A05 - Security Headers (X-Frame-Options & X-Content-Type-Options)]
+Header X-Frame-Options: DENY (atau frame-ancestors 'none' pada CSP) mencegah serangan Clickjacking di mana situs penyerang menyembunyikan halaman aplikasi dalam iframe transparan. Header X-Content-Type-Options: nosniff mencegah browser menebak tipe MIME file secara sembarangan yang bisa memicu eksekusi skrip berbahaya.
+
+[A05 - Penanganan Error & Stack Trace]
+Menampilkan stack trace lengkap, versi framework, atau potongan query SQL saat terjadi error memberi informasi berharga bagi penyerang untuk memetakan celah sistem. Mitigasi: matikan mode debug di lingkungan produksi, tampilkan pesan error umum yang ramah bagi pengguna, dan catat detail teknis hanya pada file log internal server.
+
+[A05 - Keamanan Cookie (HttpOnly, Secure, SameSite)]
+Cookie sesi yang tidak dilindungi atribut keamanan rentan dicuri lewat XSS atau dikirim tanpa sengaja dalam serangan CSRF. Mitigasi: selalu aktifkan atribut HttpOnly (tidak bisa dibaca JavaScript), Secure (hanya dikirim lewat HTTPS), dan SameSite=Lax atau Strict pada cookie autentikasi.
+
+[A06 - Software Composition Analysis (SCA)]
+Software Composition Analysis (SCA) adalah proses memindai file dependensi proyek (seperti requirements.txt atau package.json) secara otomatis untuk menemukan library pihak ketiga yang mengandung kerentanan (CVE). Contoh alat populer: pip-audit, npm audit, Snyk, dan Dependabot di GitHub.
+
+[A06 - Risiko Supply Chain Attack]
+Supply Chain Attack terjadi ketika penyerang menyusupkan malware ke paket open-source resmi atau memanfaatkan typo-squatting (nama paket mirip paket asli). Mitigasi: periksa ejaan dan reputasi paket sebelum menginstal, gunakan lockfile versi dependensi yang pasti, dan verifikasi hash paket jika memungkinkan.
+
+[A07 - Brute Force & Credential Stuffing]
+Brute Force mencoba banyak kombinasi password untuk satu akun, sedangkan Credential Stuffing menggunakan pasangan email/password yang bocor dari situs lain untuk masuk ke aplikasi target. Mitigasi: terapkan rate limiting per IP dan per akun, CAPTCHA adaptif, Multi-Factor Authentication (MFA), dan pengecekan password bocor.
+
+[A07 - Multi-Factor Authentication (MFA)]
+MFA mewajibkan minimal dua faktor verifikasi berbeda (pengetahuan seperti password, kepemilikan seperti aplikasi authenticator TOTP/FIDO2, atau biometrik) sehingga kebocoran password saja tidak cukup untuk membobol akun. Mitigasi: prioritaskan authenticator app (TOTP) atau passkey/FIDO2 dibanding SMS OTP yang rentan SIM swapping.
+
+[A07 - Keamanan JWT (JSON Web Token)]
+JWT sering dipakai untuk autentikasi API tanpa state (stateless), tetapi rentan jika secret lemah, algoritma "none" diterima, atau masa berlaku token terlalu lama. Mitigasi: gunakan secret panjang dan acak, validasi algoritma secara eksplisit di server, simpan JWT dengan masa berlaku singkat (short-lived), dan kombinasikan dengan refresh token yang bisa dicabut (revoked).
+
+[A07 - Session Fixation & Session Timeout]
+Session Fixation terjadi jika penyerang memaksa korban memakai session ID tertentu yang sudah diketahui penyerang sebelum korban login. Mitigasi: selalu hasilkan session ID baru (regenerate session) segera setelah proses login berhasil dan terapkan idle timeout serta absolute timeout sesi.
+
+[A08 - Cross-Site Request Forgery (CSRF)]
+CSRF memaksa browser pengguna yang sedang login untuk mengirim permintaan berbahaya tanpa sadar ke aplikasi target (misalnya transfer dana atau ganti password). Mitigasi: gunakan CSRF Token acak unik yang divalidasi di server pada setiap permintaan pengubah data (POST/PUT/DELETE) dan aktifkan atribut cookie SameSite.
+
+[A08 - Keamanan Upload File (Unrestricted File Upload)]
+Fitur unggah file tanpa validasi ketat memungkinkan penyerang mengunggah web shell (misalnya file .php atau .exe) untuk mengambil alih server. Mitigasi: validasi ekstensi dengan whitelist, periksa isi/magic bytes file, ubah nama file menjadi UUID acak, batasi ukuran maksimum, dan simpan file di luar folder eksekusi publik web.
+
+[A08 - Insecure Deserialization]
+Insecure Deserialization terjadi ketika data terstruktur dari sumber tidak tepercaya diubah kembali menjadi objek kode (misalnya menggunakan pickle di Python), yang dapat memicu Remote Code Execution (RCE). Mitigasi: gunakan format data aman seperti JSON untuk pertukaran data antar sistem dan jangan pernah memanggil pickle.loads() pada input pengguna.
+
+[A09 - Audit Trail & Data Masking pada Log]
+Log keamanan yang baik harus merekam siapa (user_id), kapan (timestamp), dari mana (IP), aksi apa yang dilakukan, dan hasilnya (berhasil/gagal). Namun, data sensitif seperti password, token JWT, API key, dan nomor kartu kredit wajib disamarkan (masking) atau tidak dicatat sama sekali demi menjaga privasi pengguna.
+
+[A09 - Pencegahan Log Injection]
+Log Injection terjadi ketika penyerang menyisipkan karakter baris baru (CRLF) atau payload palsu ke dalam input pengguna agar tertulis menjadi baris log palsu, sehingga mengacaukan proses audit atau menyerang dashboard pemantau log. Mitigasi: sanitasi dan encode karakter kontrol pada semua data input sebelum ditulis ke log.
+
+[A10 - Mitigasi SSRF di Lingkungan Cloud]
+Di lingkungan cloud (AWS, GCP, Azure), SSRF sering dimanfaatkan penyerang untuk mengakses layanan metadata instance (169.254.169.254) guna mencuri kredensial IAM sementara. Mitigasi: aktifkan IMDSv2 (yang mewajibkan token sesi), pisahkan jaringan server fetch di subnet terbatas, dan blokir seluruh rentang IP privat/link-local.
+
+[Konsep Dasar - Prinsip Least Privilege]
+Principle of Least Privilege (PoLP) menyatakan bahwa setiap pengguna, layanan, atau proses hanya boleh diberikan hak akses minimum yang mutlak diperlukan untuk menyelesaikan tugasnya. Hal ini secara drastis membatasi ruang gerak penyerang jika satu akun atau layanan berhasil dikompromikan.
+
+[Konsep Dasar - Defense in Depth]
+Defense in Depth adalah strategi keamanan berlapis di mana beberapa mekanisme pertahanan independen dipasang secara berurutan (misalnya firewall, validasi input, parameterized query, enkripsi, dan monitoring). Jika satu lapisan jebol, lapisan berikutnya masih melindungi aset utama.
+
+[Konsep Dasar - CIA Triad (Confidentiality, Integrity, Availability)]
+CIA Triad adalah tiga pilar utama keamanan informasi: Confidentiality (kerahasiaan data hanya untuk pihak berwenang), Integrity (keutuhan data agar tidak diubah tanpa izin), dan Availability (ketersediaan sistem agar tetap dapat diakses saat dibutuhkan).
+
+[Konsep Dasar - Zero Trust Architecture]
+Zero Trust mengadopsi prinsip "never trust, always verify", artinya tidak ada pengguna atau perangkat yang otomatis dipercaya meskipun sudah berada di dalam jaringan internal. Setiap permintaan wajib melalui autentikasi, otorisasi, dan enkripsi secara berkelanjutan.
+
+[Praktik Aman - Rate Limiting & Throttling]
+Rate Limiting membatasi jumlah permintaan API atau percobaan login yang dapat dilakukan pengguna dalam rentang waktu tertentu (misalnya maksimal 5 percobaan login per menit per IP). Hal ini melindungi sistem dari serangan brute-force, credential stuffing, dan Denial of Service (DoS).
+
+[Praktik Aman - Validasi Input: Whitelist vs Blacklist]
+Validasi berbasis Whitelist (Allowlist) hanya menerima format, karakter, atau nilai yang memang diketahui aman dan sesuai aturan, sedangkan Blacklist hanya memblokir pola berbahaya tertentu. Whitelist jauh lebih aman karena tidak mudah diakali dengan variasi encoding payload baru.
+
+[Etika Keamanan Siber & Nilai Keislaman]
+Dalam perspektif etika profesional dan nilai keislaman, keamanan siber merupakan bentuk amanah untuk menjaga kerahasiaan data pengguna, mencegah kemudaratan (la darara wa la dirar), serta melindungi kemaslahatan publik dari penyalahgunaan teknologi. Ilmu keamanan hanya boleh digunakan untuk pertahanan (defensive security) dan audit berizin (ethical hacking).
+
+[Etika AI - Mitigasi Halusinasi pada Chatbot RAG]
+Untuk memastikan jawaban AI tetap akurat dan dapat dipertanggungjawabkan, arsitektur Retrieval-Augmented Generation (RAG) memadukan pencarian dokumen faktual di Vector Database (ChromaDB) dengan negative constraint pada system prompt agar model hanya menjawab sesuai konteks yang tersedia dan menyertakan sitasi sumber.
