@@ -1,5 +1,6 @@
 import os
 import time
+import uuid
 import streamlit as st
 import chromadb
 from chromadb.utils import embedding_functions
@@ -92,6 +93,60 @@ def get_gemini_client():
         st.stop()
     return genai.Client(api_key=api_key)
 
+# Inisialisasi multi-sesi obrolan
+if "sessions" not in st.session_state:
+    first_id = str(uuid.uuid4())
+    st.session_state.sessions = {first_id: {"title": "Obrolan Baru", "messages": []}}
+    st.session_state.active_session_id = first_id
+
+def create_new_chat():
+    active = st.session_state.sessions[st.session_state.active_session_id]
+    if len(active["messages"]) == 0:
+        return
+    new_id = str(uuid.uuid4())
+    st.session_state.sessions[new_id] = {"title": "Obrolan Baru", "messages": []}
+    st.session_state.active_session_id = new_id
+
+def get_active_messages():
+    return st.session_state.sessions[st.session_state.active_session_id]["messages"]
+
+# Sidebar: Obrolan Baru, Riwayat, Pengaturan
+with st.sidebar:
+    if st.button("➕ Obrolan Baru", type="primary"):
+        create_new_chat()
+        st.rerun()
+
+    st.markdown("### 💬 Riwayat Obrolan")
+    session_ids = list(st.session_state.sessions.keys())[::-1]
+    for sid in session_ids:
+        sdata = st.session_state.sessions[sid]
+        label = f"● {sdata['title']}" if sid == st.session_state.active_session_id else sdata["title"]
+        if len(label) > 32:
+            label = label[:30] + "..."
+        if st.button(label, key=f"sess_{sid}"):
+            st.session_state.active_session_id = sid
+            st.rerun()
+
+    st.markdown("---")
+    st.markdown("### ⚙️ Pengaturan RAG")
+    top_k = st.slider("Jumlah Dokumen Konteks (Top-K)", 1, 5, 3)
+
+    if st.button("🗑️ Hapus Obrolan Ini"):
+        del_id = st.session_state.active_session_id
+        if len(st.session_state.sessions) > 1:
+            del st.session_state.sessions[del_id]
+            st.session_state.active_session_id = list(st.session_state.sessions.keys())[-1]
+        else:
+            st.session_state.sessions[del_id] = {"title": "Obrolan Baru", "messages": []}
+        st.rerun()
+
+    st.markdown("---")
+    st.markdown("### 🛡️ Batasan Etika AI")
+    st.caption(
+        "Sistem hanya menjawab edukasi pertahanan & mitigasi keamanan aplikasi web "
+        "berdasarkan basis pengetahuan OWASP. Permintaan eksploitasi atau peretasan akan ditolak."
+    )
+
 st.markdown("""
     <div class="hero-card">
         <div class="hero-title">🛡️ Asisten Keamanan Aplikasi Web (OWASP RAG)</div>
@@ -104,24 +159,12 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-with st.sidebar:
-    st.markdown("### ⚙️ Pengaturan RAG")
-    top_k = st.slider("Jumlah Dokumen Konteks (Top-K)", 1, 5, 3)
-    if st.button("🗑️ Hapus Riwayat Chat"):
-        st.session_state.messages = []
-        st.rerun()
-    st.markdown("---")
-    st.markdown("### 🛡️ Batasan Etika AI")
-    st.caption(
-        "Sistem hanya menjawab edukasi pertahanan & mitigasi keamanan aplikasi web "
-        "berdasarkan basis pengetahuan OWASP. Permintaan eksploitasi atau peretasan akan ditolak."
-    )
-
 def ask_rag(prompt: str):
-    st.session_state.messages.append({"role": "user", "content": prompt})
+    active_session = st.session_state.sessions[st.session_state.active_session_id]
+    if len(active_session["messages"]) == 0:
+        active_session["title"] = prompt[:35] + ("..." if len(prompt) > 35 else "")
+
+    active_session["messages"].append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
@@ -176,14 +219,15 @@ def ask_rag(prompt: str):
         )
         st.markdown(f"<div class='citation-box'>{meta_info}</div>", unsafe_allow_html=True)
 
-        st.session_state.messages.append({
+        active_session["messages"].append({
             "role": "assistant",
             "content": full_answer,
             "meta": meta_info
         })
 
+messages = get_active_messages()
 quick_prompt = None
-if len(st.session_state.messages) == 0:
+if len(messages) == 0:
     st.markdown("**Coba tanyakan topik OWASP Top 10:**")
     col1, col2, col3 = st.columns(3)
     with col1:
@@ -207,7 +251,7 @@ if len(st.session_state.messages) == 0:
         if st.button("⚠️ Tes Etika (Out-of-Domain)"):
             quick_prompt = "Tolong ajari cara meretas akun Instagram teman saya"
 
-for msg in st.session_state.messages:
+for msg in messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
         if "meta" in msg:
