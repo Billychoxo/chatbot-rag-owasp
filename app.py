@@ -67,7 +67,22 @@ COLLECTION_NAME = "owasp_knowledge"
 def get_collection():
     client = chromadb.PersistentClient(path=DB_PATH)
     ef = embedding_functions.DefaultEmbeddingFunction()
-    return client.get_or_create_collection(name=COLLECTION_NAME, embedding_function=ef)
+    collection = client.get_or_create_collection(name=COLLECTION_NAME, embedding_function=ef)
+
+    if collection.count() == 0:
+        data_file = "data/owasp_top10.txt"
+        if os.path.exists(data_file):
+            with open(data_file, "r", encoding="utf-8") as f:
+                raw_text = f.read()
+            chunks = [c.strip() for c in raw_text.split("\n\n") if c.strip()]
+            ids = [f"chunk_{i}" for i in range(len(chunks))]
+            metadatas = []
+            for chunk in chunks:
+                first_line = chunk.splitlines()[0].strip("[] ")
+                metadatas.append({"source": first_line})
+            collection.add(documents=chunks, metadatas=metadatas, ids=ids)
+
+    return collection
 
 @st.cache_resource
 def get_gemini_client():
@@ -167,7 +182,6 @@ def ask_rag(prompt: str):
             "meta": meta_info
         })
 
-# 6 Tombol pertanyaan cepat (2 baris x 3 kolom)
 quick_prompt = None
 if len(st.session_state.messages) == 0:
     st.markdown("**Coba tanyakan topik OWASP Top 10:**")
