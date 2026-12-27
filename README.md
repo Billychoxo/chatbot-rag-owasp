@@ -1,4 +1,5 @@
 # Asisten Keamanan Aplikasi Web (OWASP Top 10 RAG)
+Tugas Final Pemrograman Lanjut | Kelompok 6 | Nur Israq Wahyunita 60900124043 & Nur Fadhilah Amaliah 60900124048 | Sistem Informasi, UIN Alauddin Makassar
 
 Chatbot edukasi keamanan siber dan mitigasi celah aplikasi web berbasis **Retrieval-Augmented Generation (RAG)** menggunakan **OWASP Top 10** sebagai basis pengetahuan. Proyek ini dibuat untuk memenuhi **Final Project (Capstone Project) Mata Kuliah Kecerdasan Buatan (MK55)**, Program Studi Sistem Informasi, UIN Alauddin Makassar.
 
